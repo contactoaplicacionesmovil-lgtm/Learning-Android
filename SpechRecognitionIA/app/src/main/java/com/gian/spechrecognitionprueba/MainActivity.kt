@@ -21,9 +21,7 @@ import com.gian.spechrecognitionprueba.ui.theme.SpechRecognitionPruebaTheme
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: SpeechRecognitionViewModel by viewModels {
-        SpeechRecognitionViewModel.Factory
-    }
+    private val viewModel: SpeechRecognitionViewModel by viewModels()
 
     private val requestMicPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
