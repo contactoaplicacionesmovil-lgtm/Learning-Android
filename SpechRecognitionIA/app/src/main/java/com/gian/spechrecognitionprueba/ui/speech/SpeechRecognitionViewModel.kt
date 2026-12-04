@@ -1,7 +1,17 @@
 package com.gian.spechrecognitionprueba.ui.speech
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.Firebase
+import com.google.firebase.ai.DownloadStatus as FirebaseDownloadStatus
+import com.google.firebase.ai.GenerativeModel
+import com.google.firebase.ai.InferenceMode
+import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.OnDeviceModelStatus
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
@@ -13,6 +23,7 @@ import com.google.mlkit.genai.speechrecognition.SpeechRecognizerRequest
 import com.google.mlkit.genai.speechrecognition.SpeechRecognizerResponse
 import com.google.mlkit.genai.speechrecognition.speechRecognizerOptions
 import com.google.mlkit.genai.speechrecognition.speechRecognizerRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,8 +43,94 @@ class SpeechRecognitionViewModel : ViewModel() {
         },
     )
 
+    @OptIn(PublicPreviewAPI::class)
+    private val generativeModel: GenerativeModel by lazy {
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = "gemini-3.1-flash-live-preview",
+            onDeviceConfig = OnDeviceConfig(mode = InferenceMode.PREFER_ON_DEVICE),
+        )
+    }
+
     init {
         cargarSpeechRecognition()
+        viewModelScope.launch {
+            prepararModeloFirebaseAI()
+            probarIA()
+        }
+    }
+
+    @OptIn(PublicPreviewAPI::class)
+    suspend fun prepararModeloFirebaseAI() {
+
+        try {
+            val onDeviceExtension = generativeModel.onDeviceExtension ?: run {
+                Log.w(TAG_FIREBASE_AI, "On-device extension is unavailable")
+                return
+            }
+
+            when (onDeviceExtension.checkStatus()) {
+                OnDeviceModelStatus.UNAVAILABLE -> {
+                    Log.w(TAG_FIREBASE_AI, "On-device model is unavailable")
+                }
+
+                OnDeviceModelStatus.DOWNLOADABLE -> {
+                    onDeviceExtension.download().collect { downloadStatus ->
+                        when (downloadStatus) {
+                            is FirebaseDownloadStatus.DownloadStarted ->
+                                Log.i(
+                                    TAG_FIREBASE_AI,
+                                    "Starting download - ${downloadStatus.bytesToDownload} bytes",
+                                )
+
+                            is FirebaseDownloadStatus.DownloadInProgress ->
+                                Log.i(
+                                    TAG_FIREBASE_AI,
+                                    "Download in progress: ${downloadStatus.totalBytesDownloaded} bytes downloaded",
+                                )
+
+                            is FirebaseDownloadStatus.DownloadCompleted -> {
+                                Log.i(TAG_FIREBASE_AI, "On-device model download complete")
+                                onDeviceExtension.warmUp()
+                            }
+
+                            is FirebaseDownloadStatus.DownloadFailed ->
+                                Log.e(
+                                    TAG_FIREBASE_AI,
+                                    "Download failed",
+                                    downloadStatus.exception,
+                                )
+                        }
+                    }
+                }
+
+                OnDeviceModelStatus.DOWNLOADING -> {
+                    Log.i(TAG_FIREBASE_AI, "On-device model is being downloaded")
+                }
+
+                OnDeviceModelStatus.AVAILABLE -> {
+                    Log.i(TAG_FIREBASE_AI, "On-device model is available")
+                    onDeviceExtension.warmUp()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG_FIREBASE_AI, "Error checking or downloading on-device model", e)
+        }
+
+    }
+
+    suspend fun probarIA() {
+
+        try {
+            val prompt = "Write a story about a magic backpack."
+            val response = generativeModel.generateContent(prompt)
+            Log.i(TAG_FIREBASE_AI, response.text.orEmpty())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG_FIREBASE_AI, "Error en probarIA", e)
+        }
     }
 
     private fun cargarSpeechRecognition() {
@@ -206,5 +303,9 @@ class SpeechRecognitionViewModel : ViewModel() {
         GenAiException.ErrorCode.AICORE_INCOMPATIBLE -> "AICore no está instalado o requiere actualización."
         GenAiException.ErrorCode.AUDIO_BUFFER_OVERFLOW -> "Error procesando el audio del micrófono."
         else -> "Error (${e.errorCode}): ${e.message.orEmpty()}"
+    }
+
+    private companion object {
+        const val TAG_FIREBASE_AI = "FIREBASE-AI-LOGIC"
     }
 }

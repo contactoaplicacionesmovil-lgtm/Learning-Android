@@ -8,3 +8,12 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase / secretos y llaves locales
+google-services.json
+**/google-services.json
+secrets.properties
+.env
+*.env
+*.jks
+*.keystore
