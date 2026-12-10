@@ -1,0 +1,36 @@
+# ============================================================
+#  .gitignore de learning-android
+# ============================================================
+
+# IDE / editores
+.idea/
+.vscode/
+*.iml
+
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+captures/
+local.properties
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Secretos (NUNCA al repo)
+google-services.json
+secrets.properties
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
