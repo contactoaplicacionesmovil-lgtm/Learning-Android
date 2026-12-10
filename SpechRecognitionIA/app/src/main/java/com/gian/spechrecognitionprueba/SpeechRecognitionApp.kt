@@ -2,12 +2,17 @@ package com.gian.spechrecognitionprueba
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import com.gian.spechrecognitionprueba.live.GeminiLiveTranscriber
 import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.initialize
 
 class SpeechRecognitionApp : Application() {
+
+    val geminiLiveTranscriber: GeminiLiveTranscriber by lazy {
+        GeminiLiveTranscriber()
+    }
 
     override fun onCreate() {
         super.onCreate()

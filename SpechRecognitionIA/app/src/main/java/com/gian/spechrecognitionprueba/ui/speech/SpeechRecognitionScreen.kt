@@ -36,7 +36,7 @@ fun SpeechRecognitionScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Speech Recognition (ML Kit GenAI)",
+            text = "Speech Recognition (Gemini Live API)",
             style = MaterialTheme.typography.titleLarge
         )
 
@@ -67,15 +67,21 @@ fun SpeechRecognitionScreen(
         ) {
             Button(
                 onClick = onHablarClick,
-                enabled = uiState.modeloListo && !uiState.estaEscuchando,
+                enabled = uiState.modeloListo && !uiState.estaConectando && !uiState.estaEscuchando,
                 modifier = Modifier.weight(1f)
             ) {
-                Text(text = if (uiState.estaEscuchando) "Escuchando..." else "Hablar")
+                Text(
+                    text = when {
+                        uiState.estaConectando -> "Conectando..."
+                        uiState.estaEscuchando -> "Escuchando..."
+                        else -> "Hablar"
+                    }
+                )
             }
 
             OutlinedButton(
                 onClick = onDetenerClick,
-                enabled = uiState.estaEscuchando,
+                enabled = uiState.estaEscuchando || uiState.estaConectando,
                 modifier = Modifier.weight(1f)
             ) {
                 Text(text = "Detener")
